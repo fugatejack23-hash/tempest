@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tempest storm deck</title>
+<meta name="claude:search" content="A phone weather app for a WeatherFlow Tempest station. Shows live temperature and wind over a drawn prairie sky, lightning distance and trend, an outflow boundary detector, 30-day history charts, and camper tools for freezes, side wind and propane. Also known as a Tempest dashboard, personal weather station app or storm tracker. Opens on sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Storm deck">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101d27);--ink:light-dark(#13212c,#eaf1f5);--mute:light-dark(#52626d,#a3b5c0);--line:light-dark(#dfe3e4,#2a3c49);--soft:light-dark(#fbf0d3,#1b2d3a);--sky:light-dark(#2369a6,#74b6ea);--wheat:light-dark(#d79a1b,#ecc056);--hot:light-dark(#cc3a25,#ff8069);--onhot:light-dark(#fff,#240a05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;padding-bottom:84px;overflow-x:clip}
+h1,h2,.num,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h2{font-size:27px;text-wrap:balance}p{margin:6px 0 0}.mute{color:var(--mute)}small{font-size:14px;color:var(--mute)}
+section{padding:26px max(18px,calc(50vw - 360px))}section+section{border-top:1px solid var(--line)}.soft{background:var(--soft);border:0!important}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--wheat);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--sky);color:var(--bg);font-weight:600}.btn.alt{background:none;box-shadow:inset 0 0 0 1.5px var(--mute);color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 0;padding:3px 18px;scrollbar-width:none}.chips button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:var(--soft);font-weight:500}.soft .chips button{background:var(--bg)}.chips [aria-pressed=true]{background:var(--ink)!important;color:var(--bg)}
+svg{display:block;width:100%}svg text{font:500 13px Barlow,system-ui,sans-serif;fill:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.facts b{display:block;font:600 25px/1.1 "Barlow Semi Condensed",Barlow,sans-serif}.facts span{font-size:14px;color:var(--mute);line-height:1.3;display:block;margin-top:3px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;align-items:end}.fields label,dialog label{font-size:14px;color:var(--mute);line-height:1.25}
+input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;margin-top:5px;padding:0 10px;border:1.5px solid var(--mute);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+[hidden]{display:none!important}a{color:var(--sky)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="toast" role="alert" hidden></div>
+
+<!-- ================= NOW ================= -->
+<main id="t-now">
+<style>
+.hero{position:relative;height:min(68vh,520px);min-height:430px;overflow:hidden;color:#fff;background:#2a6ca6}
+.hero>svg{position:absolute;inset:0;height:100%}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;max-width:756px;margin:auto}
+.top h1{font-size:20px;overflow-wrap:anywhere}
+.top button{background:rgba(8,22,34,.42);color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 15px;font-weight:500;flex:none}
+.read{position:relative;max-width:756px;margin:auto;padding:4px 18px}
+.read .big{font-size:clamp(104px,31vw,150px);line-height:.86;font-weight:500;letter-spacing:-.03em}
+.read p{font-size:18px;margin-top:10px;font-weight:500;line-height:1.35}
+.grass{transform-box:fill-box;transform-origin:50% 100%;animation:sway 2.6s ease-in-out infinite alternate}
+@keyframes sway{to{transform:skewX(var(--sk,-6deg))}}
+.rain{animation:fall .7s linear infinite}@keyframes fall{to{transform:translate(-10px,40px)}}
+#heads{list-style:none;margin:0;padding:0}
+#heads li+li{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+#heads button{display:grid;grid-template-columns:12px 1fr;gap:12px;width:100%;text-align:left;background:none;border:0;padding:13px 0;min-height:44px}
+#heads i{width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--sky)}#heads .hi i{background:var(--hot)}#heads .mid i{background:var(--wheat)}
+#heads b{display:block;font-weight:600;font-size:17px;line-height:1.3}#heads span span{color:var(--mute);font-size:15px;line-height:1.35;display:block}
+</style>
+<div class="hero">
+ <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop id="s0" offset="0" stop-color="#2a6ca6"/><stop id="s1" offset=".86" stop-color="#a9cfe6"/></linearGradient>
+  <linearGradient id="gcl" x1="0" y1="0" x2="0" y2="1"><stop id="c0" offset="0" stop-color="#fff"/><stop id="c1" offset="1" stop-color="#c3d6e2"/></linearGradient></defs>
+  <rect width="400" height="500" fill="url(#gsky)"/>
+  <g id="stars" fill="#fff" opacity="0"></g>
+  <circle id="sun" cx="320" cy="250" r="24" fill="#ffe2a0"/>
+  <g id="clouds"><path fill="url(#gcl)" d="M250 330c-4-22 18-34 34-26 6-26 44-32 58-8 20-12 44 2 42 22 20 0 24 24 6 28H246c-14-2-12-16 4-16Z"/><path fill="url(#gcl)" opacity=".85" d="M10 352c-2-16 14-24 26-18 6-18 34-20 42-4 16-6 30 4 28 18 12 2 12 16 0 18H8c-10-2-8-13 2-14Z"/></g>
+  <path id="bolt" d="M318 338l-16 32h12l-10 34 28-42h-13l11-24Z" fill="#fff3bf" opacity="0"/>
+  <g id="rain" stroke="#dcebf4" stroke-width="1.6" opacity="0"></g>
+  <path id="h1" d="M0 408c60-20 120-14 190-6s140-16 210-4v102H0Z" fill="#7f9a7a"/>
+  <path id="h2" d="M0 430c90-16 170-4 240-2s110-8 160-6v78H0Z" fill="#c79a3f"/>
+  <!-- camper -->
+  <g transform="translate(150 372)"><path d="M150 58h30l10 6v4h-40Z" fill="#46525b"/><path d="M6 8Q8 0 18 0h118q18 0 19 22l1 38H4L2 22Z" fill="#f4f1e8"/><path d="M4 46h152v14H4Z" fill="#46525b"/><path d="M3 32c40-8 90 8 152-4v8c-60 12-110-4-152 4Z" fill="#c4442f"/><rect x="22" y="12" width="34" height="16" rx="3" id="w1" fill="#33505f"/><rect x="112" y="12" width="26" height="16" rx="3" id="w2" fill="#33505f"/><rect x="74" y="9" width="21" height="46" rx="3" fill="#e4dfd1" stroke="#b9b3a2"/><rect x="78" y="14" width="13" height="13" rx="2" id="w3" fill="#33505f"/><path d="M2 60h156v9H2Z" fill="#8d968f"/></g>
+  <!-- station -->
+  <g transform="translate(76 0)"><path d="M-2 366h4v90h-4Z" fill="#59656c"/><path d="M-11 340h22l-3 28H-8Z" fill="#f6f6f2"/><path d="M3 340h8l-3 28H2Z" fill="#cfd5d6"/><path d="M-13 330h26v5h-26Z" fill="#f6f6f2"/><path d="M-9 335h3v5h-3zM6 335h3v5H6z" fill="#59656c"/></g>
+  <path id="h3" d="M0 448c100-14 220 8 400-6v58H0Z" fill="#a87a28"/>
+  <g id="grass"></g>
+ </svg>
+ <div class="top"><h1 id="name">Tempest</h1><button id="setup"><span id="status">Sample data</span></button></div>
+ <div class="read"><div class="big" id="temp">–</div><p id="line1"></p><p id="line2"></p></div>
+</div>
+
+<section class="soft"><h2>What needs your attention</h2><ul id="heads"></ul></section>
+
+<section>
+<style>
+.wind{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:center}
+.wind .big{font-size:64px}.wind dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}.wind dt{color:var(--mute);line-height:1.3}.wind dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
+#needle{transform-origin:100px 100px;transition:transform .9s cubic-bezier(.3,1.3,.6,1)}
+</style>
+<h2 id="windt">Wind</h2>
+<div class="wind" style="margin-top:14px">
+ <svg viewBox="0 0 200 200" role="img" aria-label="Wind compass"><circle cx="100" cy="100" r="96" fill="var(--soft)"/><g id="ticks" stroke="var(--mute)"></g><g id="trail" fill="var(--sky)"></g>
+ <g text-anchor="middle" style="font-weight:600"><text x="100" y="37">N</text><text x="169" y="105">E</text><text x="100" y="173">S</text><text x="31" y="105">W</text></g>
+ <g id="needle"><path d="M100 172 86 66h9V44h10v22h9Z" fill="var(--hot)" transform="rotate(180 100 100)"/></g></svg>
+ <div><div class="big" id="ws">–</div><div class="mute" id="wd"></div><dl id="wdl"></dl></div>
+</div>
+</section>
+
+<section>
+<style>
+#rows button{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(60px,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left}
+#rows button:first-child{border:0}#rows b{font-weight:500;display:block;line-height:1.25}#rows small{display:block;line-height:1.3}#rows .num{font-size:25px;text-align:right;min-width:84px}#rows svg{height:34px}
+</style>
+<h2>Last 24 hours</h2><p class="mute">Tap a reading for its full history.</p><div id="rows"></div>
+</section>
+
+<section class="soft">
+<h2 id="hrt">Next 24 hours</h2><p class="mute" id="hrr"></p>
+<svg id="hourly" height="210" style="margin-top:10px;touch-action:pan-y" role="img" aria-label="Hourly temperature and chance of rain"></svg>
+<small>Line is temperature, bars are chance of rain. Slide a finger across for any hour.</small>
+</section>
+
+<section>
+<style>
+.day{display:grid;grid-template-columns:46px 30px 40px 38px minmax(0,1fr) 38px;gap:8px;align-items:center;min-height:46px;border-top:1px solid var(--line)}.day:first-child{border:0}
+.day .bar{height:10px;border-radius:5px;background:var(--line);position:relative}.day .bar i{position:absolute;inset-block:0;border-radius:5px;background:linear-gradient(90deg,var(--sky),var(--wheat))}
+.day span:nth-child(3){font-size:14px;color:var(--sky);font-weight:600}.day svg{width:28px}.day .n{text-align:right;color:var(--mute)}.day b{font-weight:600}
+</style>
+<h2>Ten days out</h2><div id="days" style="margin-top:10px"></div>
+</section>
+</main>
+
+<!-- ================= STORM ================= -->
+<main id="t-storm" hidden>
+<section>
+<h2 id="lt">Lightning</h2><p id="lp" class="mute"></p>
+<svg id="lchart" height="250" style="margin-top:14px" role="img" aria-label="Lightning distance over the last 90 minutes"></svg>
+<small>Each dot is a strike your station heard, by distance. Tempest can't tell direction, so check radar for that.</small>
+<div class="facts" id="lf"></div>
+</section>
+<section class="soft">
+<style>
+.meter{margin-top:14px}.meter div{display:flex;justify-content:space-between;gap:10px}.meter b{font-weight:600}.meter .tr{height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 13%,transparent);margin-top:5px;overflow:hidden;display:block}.meter .tr i{display:block;height:100%;background:var(--sky)}.meter.on .tr i{background:var(--hot)}
+.ev{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent);padding:12px 0 0;margin-top:14px}
+</style>
+<h2 id="ot">Outflow watch</h2><p class="mute">Compares the last few minutes with 15 minutes earlier. A full bar means that sign has tripped.</p>
+<div id="om"></div><div id="oe"></div>
+</section>
+<section>
+<h2 id="pt">Pressure</h2><p class="mute" id="pp"></p><svg id="pchart" height="150" style="margin-top:12px" role="img" aria-label="Pressure over 24 hours"></svg>
+</section>
+<section>
+<h2>Weather Service alerts</h2><div id="nws"></div>
+</section>
+<section>
+<style>#radar img{width:100%;border-radius:8px;display:block;margin:14px 0 10px}</style>
+<h2 id="rt">Radar</h2><div id="radar"></div>
+</section>
+</main>
+
+<!-- ================= HISTORY ================= -->
+<main id="t-hist" hidden>
+<section>
+<h2 id="ht">History</h2>
+<div class="chips" id="mchips"></div><div class="chips" id="rchips" style="margin-top:6px"></div>
+<p id="hr" style="margin-top:16px;font-weight:500"></p>
+<svg id="hchart" height="270" style="margin-top:6px;touch-action:pan-y" role="img" aria-label="History chart"></svg>
+</section>
+<section class="soft"><h2>Records in this range</h2><div class="facts" id="recs" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></section>
+<section>
+<h2 id="roset">Where the wind comes from</h2>
+<svg id="rose" viewBox="0 0 300 300" style="max-width:340px;margin:12px auto 0" role="img" aria-label="Wind rose"></svg>
+<small>Longer wedge, more time from that direction. Red is the share above <span id="rosel"></span>.</small>
+</section>
+<section>
+<style>.hd{display:grid;grid-template-columns:62px 34px minmax(0,1fr) 34px 58px;gap:8px;align-items:center;min-height:38px;border-top:1px solid var(--line);font-size:15px}.hd .bar{height:10px;position:relative}.hd .bar i{position:absolute;inset-block:0;border-radius:5px;background:linear-gradient(90deg,var(--sky),var(--wheat));min-width:6px}.hd span:last-child{text-align:right;color:var(--sky);font-weight:600}</style>
+<h2>Day by day</h2><p class="mute">Low, high and rain.</p><div id="hdays" style="margin-top:10px"></div>
+<button class="btn alt" id="csv" style="margin-top:18px">Copy this range as CSV</button>
+</section>
+</main>
+
+<!-- ================= CAMPER ================= -->
+<main id="t-camp" hidden>
+<section>
+<h2 id="ft">Freeze guard</h2><p id="fp" class="mute"></p>
+<svg id="fchart" height="190" style="margin-top:12px" role="img" aria-label="Temperature for the next 48 hours against freezing"></svg>
+<div class="facts" id="ff"></div>
+<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Hose freezes at <span class="ut"></span><input id="l-freeze" type="number" inputmode="numeric"></label><label>Hard freeze at <span class="ut"></span><input id="l-hard" type="number" inputmode="numeric"></label></div>
+</section>
+<section class="soft">
+<h2 id="bt">Side wind</h2><p id="bp" class="mute"></p>
+<div class="wind" style="margin-top:12px"><svg viewBox="0 0 220 220" role="img" aria-label="Camper seen from above with the wind on it"><circle cx="110" cy="110" r="106" fill="var(--bg)"/><text x="110" y="20" text-anchor="middle">N</text>
+<g id="rig"><path d="M97 50 110 26l13 24Z" fill="none" stroke="var(--mute)" stroke-width="5"/><rect x="88" y="50" width="44" height="126" rx="8" fill="#f4f1e8" stroke="#46525b" stroke-width="2"/><rect x="98" y="66" width="24" height="17" rx="3" fill="#9aa5a8"/><rect x="98" y="126" width="24" height="17" rx="3" fill="#9aa5a8"/><rect x="104" y="99" width="12" height="12" rx="2" fill="#c4442f"/></g>
+<g id="blow" fill="var(--hot)"></g></svg>
+<div><div class="big" id="bs">–</div><div class="mute" id="bw"></div></div></div>
+<div class="fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Hitch points toward<select id="l-head"></select></label><label>Awning limit, <span class="uw"></span><input id="l-awn" type="number" inputmode="numeric"></label></div>
+</section>
+<section>
+<h2 id="gt">Propane</h2><p id="gp" class="mute"></p>
+<div class="facts" id="gf"></div>
+<div class="fields"><label>Pounds used<input id="l-lb" type="number" inputmode="decimal"></label><label>Over how many days<input id="l-days" type="number" inputmode="numeric"></label><label>Pounds left now<input id="l-tank" type="number" inputmode="decimal" placeholder="Enter"></label></div>
+<p><small>Tank gauge only shows percent? Tank gallons × percent full × 4.2 gives pounds: 120 × 0.60 × 4.2 = 302.</small></p>
+</section>
+<section class="soft">
+<style>#wins{margin-top:14px}.win{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}.win b{font-weight:600}</style>
+<h2 id="wt">Best time to work outside</h2><div class="chips" id="jobs"></div><div id="wins"></div>
+</section>
+</main>
+
+<nav>
+<style>
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding:0 max(0px,calc(50vw - 360px)) env(safe-area-inset-bottom,0px);z-index:5}
+nav button{background:none;border:0;min-height:62px;font-size:14px;font-weight:500;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:3px}nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--sky)}
+#toast{position:fixed;inset:10px 10px auto;max-width:560px;margin:auto;z-index:9;background:var(--hot);color:var(--onhot);padding:14px 16px;border-radius:10px;font-weight:600}
+dialog{border:0;border-radius:14px;padding:22px 18px;width:min(560px,calc(100vw - 20px));max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:rgba(6,16,24,.6)}
+dialog h3{font:600 20px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;margin:24px 0 0}dialog ol{padding-left:22px;margin:10px 0}
+.chk{display:flex;gap:12px;align-items:center;min-height:46px;font-size:16px!important;color:var(--ink)!important}.chk input{width:22px;height:22px;accent-color:var(--sky);flex:none}.chk input[type=number]{width:78px;height:auto;margin:0 0 0 auto}
+#err{color:var(--hot);font-weight:600}
+</style>
+<button data-t="now" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0ZM5 7h3M5 12h3M5 17h2"/></svg>Now</button>
+<button data-t="storm"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6Z"/></svg>Storm</button>
+<button data-t="hist"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 15l5-6 4 4 7-9"/></svg>History</button>
+<button data-t="camp"><svg viewBox="0 0 24 24"><path d="M2 17V8a2 2 0 0 1 2-2h12a3 3 0 0 1 3 3v8H2ZM19 17h3M5 10h4M13 17v-7h3v7"/><circle cx="8" cy="18" r="2"/></svg>Camper</button>
+</nav>
+
+<dialog id="dlg">
+<h2>Station and alerts</h2>
+<div id="prev" hidden><p>This is the preview, running on made-up weather. Claude's preview pages can't reach Tempest's servers, so live data only works from the app file on your own web link. Claude's message has the steps.</p></div>
+<div id="conn">
+<p id="connp">Paste a Tempest access token to switch from sample data to your station.</p>
+<ol><li>Open <a href="https://tempestwx.com/settings/tokens" target="_blank" rel="noopener">tempestwx.com/settings/tokens</a> and sign in.</li><li>Tap Create token and copy it.</li><li>Paste it here. It stays on this phone and goes only to Tempest.</li></ol>
+<label>Access token<input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<p id="err" role="alert"></p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="go">Connect</button><button class="btn alt" id="off">Forget token, use sample</button></div>
+</div>
+<label id="stw" hidden style="display:block;margin-top:14px">Station<select id="stsel"></select></label>
+<label style="display:block;margin-top:18px">Units<select id="units"><option value="us">°F, mph, inches</option><option value="si">°C, km/h, millimetres</option></select></label>
+<h3>Alerts</h3><p class="mute">A banner and a sound, only while the app is open on screen. Keep the Tempest app's own notifications on for when it's closed, and a weather radio for warnings.</p>
+<div id="rules"></div>
+<label class="chk"><input type="checkbox" id="awake">Keep the screen on</label>
+<button class="btn alt" id="test">Test the sound</button>
+<h3>Station health</h3><p id="health" class="mute"></p>
+<button class="btn" id="close" style="margin-top:20px;width:100%">Done</button>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PREVIEW=/claude/i.test(location.hostname)||!!window.claude;
+const API='https://swd.weatherflow.com/swd/rest/';
+const now=()=>Date.now()/1000,ok=v=>v!=null&&isFinite(v);
+
+/* ---------- saved settings (limits kept in metric) ---------- */
+const DEF={token:'',station:0,units:'us',freeze:0,hard:-6.67,head:90,awn:8.94,lb:60,days:14,tank:'',job:0,awake:false,
+ r:{light:{on:true,v:16.1},gust:{on:true,v:17.9},cold:{on:true,v:0},rain:{on:true},out:{on:true},nws:{on:true}}};
+let S;try{const o=JSON.parse(localStorage.stormdeck||'{}');S={...DEF,...o,r:{...DEF.r,...(o.r||{})}}}catch{S=structuredClone(DEF)}
+const save=()=>{try{localStorage.stormdeck=JSON.stringify(S)}catch{}};
+
+/* ---------- units ---------- */
+const us=()=>S.units==='us';
+const K={temp:{f:c=>us()?c*1.8+32:c,i:v=>us()?(v-32)/1.8:v,d:0,u:()=>'°'},dtemp:{f:c=>us()?c*1.8:c,d:0,u:()=>'°'},
+ wind:{f:m=>us()?m*2.23694:m*3.6,i:v=>us()?v/2.23694:v/3.6,d:0,u:()=>us()?' mph':' km/h'},
+ press:{f:p=>us()?p*.02953:p,d:()=>us()?2:1,u:()=>us()?' in':' mb'},rain:{f:r=>us()?r/25.4:r,d:()=>us()?2:1,u:()=>us()?' in':' mm'},
+ dist:{f:k=>us()?k*.621371:k,i:v=>us()?v/.621371:v,d:0,u:()=>us()?' mi':' km'},pct:{f:x=>x,d:0,u:()=>'%'},uv:{f:x=>x,d:1,u:()=>''},sol:{f:x=>x,d:0,u:()=>' W/m²'}};
+const dp=k=>typeof K[k].d==='function'?K[k].d():K[k].d;
+const n=(k,v,d)=>ok(v)?(K[k].f(v)).toFixed(d??dp(k)).replace(/^-(0(\.0+)?)$/,'$1'):'–';
+const f=(k,v,d)=>ok(v)?n(k,v,d)+K[k].u():'–';
+
+/* ---------- time in the station's zone ---------- */
+let tz=Intl.DateTimeFormat().resolvedOptions().timeZone,FC={};
+const D=(t,o)=>{const k=JSON.stringify(o);return(FC[k]??=new Intl.DateTimeFormat(k.includes('"_c"')?'en-CA':'en-US',{...o,_c:undefined,timeZone:tz})).format(t*1000)};
+const tm=t=>D(t,{hour:'numeric',minute:'2-digit'}),hr=t=>D(t,{hour:'numeric'}),wk=t=>D(t,{weekday:'short'}),md=t=>D(t,{month:'short',day:'numeric'}),key=t=>D(t,{_c:'_c',year:'numeric',month:'2-digit',day:'2-digit'});
+const hod=t=>{const[h,m]=D(t,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).split(':');return +h+m/60};
+const when=t=>key(t)===key(now())?hr(t):key(t)===key(now()+86400)?hr(t)+' tomorrow':hr(t)+' '+wk(t);
+const ago=t=>{const m=Math.round((now()-t)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' d ago'};
+const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],LONG={N:'north',E:'east',S:'south',W:'west'};
+const card=d=>ok(d)?DIR[Math.round(d/22.5)%16]:'–',lcard=d=>ok(d)?({NE:'northeast',SE:'southeast',SW:'southwest',NW:'northwest'})[DIR[Math.round(d/45)*2%16]]||LONG[DIR[Math.round(d/45)*2%16]]:'–';
+
+/* ---------- weather math ---------- */
+const dew=(T,h)=>{if(!ok(T)||!ok(h)||h<=0)return null;const g=Math.log(h/100)+17.62*T/(243.12+T);return 243.12*g/(17.62-g)};
+const feels=(T,h,w)=>{if(!ok(T))return null;const F=T*1.8+32,m=(w||0)*2.23694;if(F<=50&&m>=3){const v=m**.16;return(35.74+.6215*F-35.75*v+.4275*F*v-32)/1.8}
+ if(F>=80&&ok(h)){const r=-42.379+2.04901523*F+10.14333127*h-.22475541*F*h-.00683783*F*F-.05481717*h*h+.00122874*F*F*h+.00085282*F*h*h-.00000199*F*F*h*h;return(Math.max(F,r)-32)/1.8}return T};
+let elev=0;const slp=p=>{if(!ok(p))return null;if(!elev)return p;const a=287.05*.0065/9.80665;return p*(1+((1013.25/p)**a)*(.0065*elev/288.15))**(1/a)};
+const parse=o=>({t:o[0],l:o[1],w:o[2],g:o[3],d:o[4],p:slp(o[6]),T:o[7],h:o[8],uv:o[10],s:o[11],r:o[12]||0,ld:o[14],ln:o[15]||0,b:o[16],rd:o[18]});
+const vec=a=>{let x=0,y=0;for(const o of a)if(ok(o.d)){const w=(o.w||0)+.05;x+=w*Math.sin(o.d*Math.PI/180);y+=w*Math.cos(o.d*Math.PI/180)}return(Math.atan2(x,y)*180/Math.PI+360)%360};
+const mean=(a,g)=>{const v=a.map(g).filter(ok);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+const maxBy=(a,g)=>a.reduce((m,o)=>ok(g(o))&&(!m||g(o)>g(m))?o:m,null),minBy=(a,g)=>maxBy(a,o=>ok(g(o))?-g(o):null);
+
+/* ---------- state ---------- */
+let demo=true,stn=null,dev=0,day=[],hist=[],fc={h:[],d:[]},rapid=[],strikes=[],alerts=null,radar='',lastMsg=0,tab='now',metric='temp',range=1,histState='';
+const cur=()=>day[day.length-1]||{};
+const M={temp:{n:'Temperature',k:'temp',g:o=>o.T,c:'--hot'},feels:{n:'Feels like',k:'temp',g:o=>feels(o.T,o.h,o.w),c:'--hot'},dew:{n:'Dew point',k:'temp',g:o=>dew(o.T,o.h),c:'--sky'},hum:{n:'Humidity',k:'pct',g:o=>o.h,c:'--sky'},press:{n:'Pressure',k:'press',g:o=>o.p,c:'--wheat'},gust:{n:'Wind gust',k:'wind',g:o=>o.g,c:'--sky'},wind:{n:'Wind average',k:'wind',g:o=>o.w,c:'--sky'},rain:{n:'Rain',k:'rain',g:o=>o.r,c:'--sky',bars:1},sol:{n:'Sunlight',k:'sol',g:o=>o.s,c:'--wheat'},uv:{n:'UV',k:'uv',g:o=>o.uv,c:'--wheat'}};
+
+/* ---------- sample weather: a December cold front ---------- */
+function sample(){
+ let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647-.5,T0=now();elev=0;tz=Intl.DateTimeFormat().resolvedOptions().timeZone;FC={};
+ const ot=T0-38*60,at=t=>{const a=(t-T0)/86400,h=hod(t),di=Math.cos((h-15)/24*2*Math.PI),post=t>ot?1:0,q=Math.min(1,Math.max(0,(t-ot)/600));
+  let T=5+4*Math.sin(a*.55+1.2)+3*Math.sin(a*1.3)+5*di,p=1016-7*Math.sin(a*.55+1.4)+2*Math.sin(a*2.1),w=3.2+1.8*Math.sin(a*1.7)+1.2*di,d=190+70*Math.sin(a*.8);
+  if(a>-1){const e=Math.max(0,1+a);T=T*(1-e)+(15.5+1.2*di)*e;p=p*(1-e)+(1003.5)*e;w=w*(1-e)+6.8*e;d=d*(1-e)+182*e}
+  if(post){T-=5.2*q;p+=1.7*q;w+=3.5*Math.exp(-(t-ot)/1500)-1;d+=122*q}
+  return{T,p,w:Math.max(.2,w),d:(d+360)%360,di,a}};
+ const mk=(t,st)=>{const o=at(t),h=hod(t),sun=Math.max(0,Math.sin((h-7.5)/9.6*Math.PI))*(h>7.5&&h<17.1),w=Math.max(0,o.w*(1+.25*R())),rn=Math.max(0,Math.sin(o.a*.95+2)-.86)*1.6*st/60*(o.a<-1?1:0);
+  return{t,l:w*.5,w,g:w*(1.45+.4*Math.abs(R()))+(t>ot&&t<ot+900?4.5:0),d:(o.d+24*R()+360)%360,p:o.p+.1*R(),T:o.T+.2*R(),h:Math.min(98,Math.max(28,66-6*o.di+(rn?22:0)+(t>ot?14:0)+3*R())),s:sun*480*(1+.2*R()),uv:sun*2.4,r:rn*4,ld:0,ln:0,b:2.71,rd:0}};
+ day=[];for(let t=T0-86400;t<=T0;t+=60)day.push(mk(t,1));hist=[];for(let t=T0-29.9*86400;t<=T0;t+=1800)hist.push(mk(t,30));
+ for(const a of[hist,day]){let k='',s=0;for(const o of a){const q=key(o.t);if(q!==k){k=q;s=0}s+=o.r;o.rd=s}}
+ strikes=[];for(let m=76;m>.6;m-=1+4*(R()+.5)*(m/76))strikes.push({t:T0-m*60,km:Math.max(5,13+m*.36+7*R()),n:1});
+ const nt=T0-T0%3600;fc={h:[],d:[]};
+ for(let i=0;i<240;i++){const t=nt+i*3600,di=Math.cos((hod(t)-15)/24*2*Math.PI),cold=-3.5+9*Math.min(1,Math.max(0,(i-40)/130)),T=i<9?10-i*1.35:cold+4.6*di,g=i<30?17-Math.abs(i-7)*.45:6+2.5*Math.sin(i/9),pp=i<5?[55,85,90,60,30][i]:i>118&&i<128?45:i<9?10:3;
+  fc.h.push({t,T,fl:feels(T,60,g*.6),pp,pr:pp>50?3:0,w:g*.6,g:Math.max(3,g),d:i<30?320:200+40*Math.sin(i/20),ic:i<4?'thunderstorm':pp>40?'rainy':(hod(t)>7.5&&hod(t)<17.2?'clear-day':'clear-night'),c:i<4?'Thunderstorms':pp>40?'Rain likely':'Clear'})}
+ for(let i=0;i<10;i++){const t=T0+i*86400,h=fc.h.filter(x=>key(x.t)===key(t));if(!h.length)continue;const m=t-hod(t)*3600;fc.d.push({t:m,hi:Math.max(...h.map(x=>x.T),i?-99:day[day.length-1].T),lo:Math.min(...h.map(x=>x.T)),pp:Math.max(...h.map(x=>x.pp)),ic:i===0?'thunderstorm':i===5?'rainy':i%3===1?'clear-day':'partly-cloudy-day',sr:m+7.58*3600,ss:m+17.2*3600})}
+ rapid=[];for(let i=200;i>0;i--){const o=at(T0-i*3);rapid.push({t:T0-i*3,w:o.w*(1+.5*R()),d:(o.d+40*R()+360)%360})}
+ alerts=[];radar='';lastMsg=T0;stn={name:'Sample station'};histState='ok';
+}
+
+/* ---------- live Tempest connection ---------- */
+let ws,wsT,back=2,gen=0;
+async function get(path,q={}){const u=new URL(API+path);for(const k in q)u.searchParams.set(k,q[k]);u.searchParams.set('token',S.token);
+ let r;try{r=await fetch(u)}catch{throw Error("Couldn't reach Tempest. Check your signal and try again.")}
+ if(r.status===401||r.status===403)throw Error("Tempest didn't accept that token. Copy it again, or make a new one.");
+ if(r.status===429)throw Error('Tempest says too many requests. Wait a minute and try again.');
+ const j=await r.json().catch(()=>null);if(!r.ok||!j)throw Error('Tempest had a problem ('+r.status+'). Try again shortly.');return j}
+async function connect(){
+ const g=++gen;shut();const j=await get('stations');if(g!==gen)return;
+ const list=(j.stations||[]).map(s=>({s,d:(s.devices||[]).find(d=>d.device_type==='ST'&&d.serial_number)||(s.devices||[]).find(d=>d.device_type==='ST')})).filter(x=>x.d);
+ if(!list.length)throw Error('That account has no Tempest station on it.');
+ const x=list.find(x=>x.s.station_id==S.station)||list[0];S.station=x.s.station_id;save();
+ $('stw').hidden=list.length<2;$('stsel').innerHTML=list.map(y=>`<option value="${esc(y.s.station_id)}">${esc(y.s.name)}</option>`).join('');$('stsel').value=S.station;
+ const s=x.s;stn={id:s.station_id,name:s.name||s.public_name||'Tempest',lat:s.latitude,lon:s.longitude};dev=x.d.device_id;
+ elev=(s.station_meta?.elevation||0)+(x.d.device_meta?.agl||0);if(s.timezone){try{new Intl.DateTimeFormat('en-US',{timeZone:s.timezone});tz=s.timezone;FC={}}catch{}}
+ const T=Math.floor(now()),[o,b]=await Promise.all([get('observations/device/'+dev,{time_start:T-86340,time_end:T}),forecast(true)]);if(g!==gen)return;
+ demo=false;hist=[];histState='';alerts=null;rapid=[];fc=b;day=(o.obs||[]).map(parse).sort((a,b)=>a.t-b.t);
+ strikes=day.filter(o=>o.ln>0).map(o=>({t:o.t,km:o.ld,n:o.ln}));lastMsg=cur().t||0;
+ open_();nws(g);history_(g);renderAll()}
+async function forecast(raw){const j=await get('better_forecast',{station_id:stn.id,units_temp:'c',units_wind:'mps',units_pressure:'mb',units_precip:'mm',units_distance:'km'});
+ const F=j.forecast||{},r={h:(F.hourly||[]).map(x=>({t:x.time,T:x.air_temperature,fl:x.feels_like,pp:x.precip_probability||0,pr:x.precip||0,w:x.wind_avg,g:x.wind_gust,d:x.wind_direction,ic:x.icon,c:x.conditions})),
+ d:(F.daily||[]).map(x=>({t:x.day_start_local,hi:x.air_temp_high,lo:x.air_temp_low,pp:x.precip_probability||0,ic:x.icon,sr:x.sunrise,ss:x.sunset}))};if(raw)return r;fc=r}
+async function history_(g){histState='load';try{const T=Math.floor(now()),o=await get('observations/device/'+dev,{time_start:T-Math.floor(29.9*86400),time_end:T});if(g!==gen)return;hist=(o.obs||[]).map(parse).sort((a,b)=>a.t-b.t);histState='ok'}catch(e){if(g===gen)histState=e.message}render()}
+async function nws(g){if(demo||!ok(stn.lat))return;const p=stn.lat.toFixed(4)+','+stn.lon.toFixed(4);
+ try{const r=await fetch('https://api.weather.gov/alerts/active?point='+p);if(!r.ok)throw 0;const j=await r.json();if(g!==gen)return;const old=alerts;alerts=(j.features||[]).map(a=>({id:a.id,e:a.properties.event,h:a.properties.headline,i:a.properties.instruction,u:a.properties.ends||a.properties.expires,s:a.properties.severity}));
+  if(S.r.nws.on)for(const a of alerts)if(!old?.some(o=>o.id===a.id))fire('nws'+a.id,a.e+(a.u?' until '+tm(Date.parse(a.u)/1000):''))}catch{if(g===gen&&!alerts)alerts='err'}
+ if(!radar)try{const j=await(await fetch('https://api.weather.gov/points/'+p)).json();if(g===gen&&/^[A-Z]{4}$/.test(j.properties?.radarStation))radar=j.properties.radarStation}catch{}
+ if(g===gen)renderAll()}
+function shut(){clearTimeout(wsT);if(ws){ws.onclose=ws.onmessage=null;try{ws.close()}catch{}ws=null}}
+function open_(){shut();if(demo||!S.token)return;const g=gen;ws=new WebSocket('wss://ws.weatherflow.com/swd/data?token='+encodeURIComponent(S.token));
+ ws.onopen=()=>{back=2;for(const type of['listen_start','listen_rapid_start'])ws.send(JSON.stringify({type,device_id:dev,id:type}))};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(g!==gen||(m.device_id&&m.device_id!==dev))return;
+  if(m.type==='rapid_wind'&&m.ob){lastMsg=now();gustNow({t:m.ob[0],w:m.ob[1],d:m.ob[2]})}
+  else if(m.type==='obs_st'&&m.obs)for(const a of m.obs)addObs(parse(a));
+  else if(m.type==='evt_strike'&&m.evt)strike({t:m.evt[0],km:m.evt[1],n:1,e:1});
+  else if(m.type==='evt_precip'&&S.r.rain.on)fire('rain','Rain just started at your station')};
+ ws.onclose=()=>{wsT=setTimeout(open_,back*1000);back=Math.min(60,back*2);status()}}
+function gustNow(r){rapid.push(r);const c=now()-600;while(rapid[0]?.t<c)rapid.shift();if(tab==='now')wind();status()}
+function addObs(o){if(o.t<=(cur().t||0))return;lastMsg=now();day.push(o);while(day[0].t<o.t-86400)day.shift();
+ if(o.ln>0&&!strikes.some(s=>s.e&&s.t>o.t-75&&s.t<=o.t+5))strike({t:o.t,km:o.ld,n:o.ln},true);
+ const r=S.r;if(r.gust.on&&o.g>=r.gust.v)fire('gust','Gust of '+f('wind',o.g)+' from the '+lcard(o.d));
+ if(r.cold.on&&o.T<=r.cold.v)fire('cold','Down to '+f('temp',o.T)+' at your station',6*3600);
+ if(r.out.on){const e=outflows().at(-1);if(e&&now()-e.t<900)fire('out','Outflow boundary: '+f('dtemp',e.dT)+' drop, wind now '+lcard(e.d),1800)}
+ renderAll()}
+function strike(s,q){strikes.push(s);strikes=strikes.filter(x=>x.t>now()-86400);if(S.r.light.on&&s.km<=S.r.light.v)fire('light','Lightning '+f('dist',s.km)+' away',900);if(!q)renderAll()}
+
+/* ---------- alerts on this screen ---------- */
+let au,fired={},tT;
+function beep(){try{au??=new(window.AudioContext||webkitAudioContext)();au.resume();[0,.22,.44].forEach((d,i)=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime+d;o.frequency.value=[660,880,660][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(au.destination);o.start(t);o.stop(t+.21)})}catch{}}
+addEventListener('pointerdown',()=>{try{au??=new(window.AudioContext||webkitAudioContext)();au.resume()}catch{}},{once:true});
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,9000)}
+function fire(id,m,gap=3600){if(demo||now()-(fired[id]||0)<gap)return;fired[id]=now();toast(m);beep();try{navigator.vibrate?.([200,80,200])}catch{}}
+$('toast').onclick=()=>$('toast').hidden=true;
+
+/* ---------- storm logic ---------- */
+function look(i){const b=day[i],a=day.slice(Math.max(0,i-2),i+1),z=day.filter((o,j)=>j<i&&j>i-40&&o.t<=b.t-840&&o.t>=b.t-1140);if(z.length<2)return null;
+ const m10=day.slice(Math.max(0,i-9),i+1).filter(o=>o.t>b.t-600),pr=day.slice(Math.max(0,i-32),i).filter(o=>o.t<b.t-780);
+ const d1=vec(z),d2=vec(a);let sh=Math.abs(d1-d2);if(sh>180)sh=360-sh;
+ return{t:b.t,dT:mean(z,o=>o.T)-mean(a,o=>o.T),sh:mean(a,o=>o.w)>1?sh:0,dG:Math.max(...m10.map(o=>o.g||0))-Math.max(0,...pr.map(o=>o.g||0)),dP:mean(a,o=>o.p)-mean(z,o=>o.p),d:d2,g:Math.max(...m10.map(o=>o.g||0))}}
+function outflows(){const r=[],s=day.findIndex(o=>o.t>now()-6*3600);if(s<0)return r;for(let i=s;i<day.length;i++){const e=look(i);if(!e||e.dT<2.2||!((e.sh>=40)+(e.dG>=3.5)+(e.dP>=.7)>=2))continue;const l=r.at(-1);if(l&&e.t-l.last<2400){l.last=e.t;l.dT=Math.max(l.dT,e.dT);l.sh=Math.max(l.sh,e.sh);l.g=Math.max(l.g,e.g);l.dP=Math.max(l.dP,e.dP);l.d=e.d}else r.push({...e,last:e.t})}return r}
+function bolt(){const T=now(),r=strikes.filter(s=>s.t>T-1800&&ok(s.km)),near=strikes.filter(s=>s.km<=16.1).at(-1);let sl=0;
+ if(r.length>=4){let W=0,x=0,y=0,xx=0,xy=0;for(const s of r){const X=(s.t-T)/60,w=Math.min(5,s.n);W+=w;x+=w*X;y+=w*s.km;xx+=w*X*X;xy+=w*X*s.km}const den=W*xx-x*x;sl=den>1?(W*xy-x*y)/den:0}
+ const l5=strikes.filter(s=>s.t>T-600&&ok(s.km));return{n30:r.reduce((a,s)=>a+s.n,0),n3:strikes.filter(s=>s.t>T-10800).reduce((a,s)=>a+s.n,0),last:strikes.at(-1),km:l5.length?mean(l5,s=>s.km):r.length?r.at(-1).km:null,sl,close:minBy(strikes.filter(s=>s.t>T-10800),s=>s.km),clear:near&&T-near.t<1800?near.t+1800:0}}
+const p3=()=>{const c=cur(),o=day.find(x=>x.t>=c.t-10800);return o&&ok(o.p)&&ok(c.p)&&c.t-o.t>9000?c.p-o.p:null};
+const next=h=>fc.h.filter(x=>x.t>now()-3000&&x.t<now()+h*3600);
+const side=x=>Math.sin((x.d-S.head)*Math.PI/180)*(x.g||0);
+function freeze(){const h=next(48),i=h.findIndex(x=>x.T<=S.freeze),lo=minBy(h,x=>x.T);const nowF=cur().T<=S.freeze;let end=null;if(i>=0||nowF){for(let j=Math.max(0,i);j<h.length;j++)if(h[j].T>S.freeze){end=h[j].t;break}}return{h,first:i>=0?h[i].t:0,nowF,end,lo,n:h.filter(x=>x.T<=S.freeze).length,hard:h.filter(x=>x.T<=S.hard).length}}
+function heads(){const r=[],T=now(),b=bolt(),z=freeze(),o=outflows().at(-1),p=p3(),c=cur();
+ if(Array.isArray(alerts))for(const a of alerts)r.push([/Extreme|Severe/.test(a.s)?'hi':'mid',a.e,a.u?'Until '+when(Date.parse(a.u)/1000):'From the Weather Service','storm']);
+ if(!demo&&T-(c.t||0)>1200)r.push(['hi','Your station has gone quiet','Last reading '+(c.t?ago(c.t):'not found')+'. Check the hub power and WiFi.','now']);
+ if(b.last&&T-b.last.t<1800)r.push(['hi',b.sl<-.1?'Lightning closing in, '+f('dist',b.km)+' out':b.sl>.1?'Lightning moving away, '+f('dist',b.km)+' out':'Lightning '+f('dist',b.km)+' out',b.n30+' strikes in the last 30 minutes','storm']);
+ if(o&&T-o.last<5400)r.push(['mid','Outflow boundary passed at '+tm(o.t),f('dtemp',o.dT)+' drop, gust to '+f('wind',o.g)+', wind turned '+lcard(o.d),'storm']);
+ if(z.nowF)r.push([c.T<=S.hard?'hi':'mid','Below freezing now',z.end?'Back above '+f('temp',S.freeze)+' around '+when(z.end):'No thaw in the next 48 hours','camp']);
+ else if(z.first)r.push([z.hard?'hi':'mid','Freezes around '+when(z.first),'Low of '+f('temp',z.lo.T)+'. Unhook the water hose before then.','camp']);
+ const a=next(24).find(x=>x.g>=S.awn);if(a&&c.g<S.awn*3)r.push(['mid',a.t<=T+900?'Bring the awning in now':'Bring the awning in by '+when(a.t),'Gusts to '+f('wind',maxBy(next(24),x=>x.g).g)+' in the next 24 hours','camp']);
+ if(p<=-3)r.push(['mid','Pressure falling fast','Down '+n('press',-p)+K.press.u()+' in 3 hours','storm']);
+ const w=next(12).find(x=>x.pp>=50);if(w&&!(c.r>0))r.push(['low','Rain likely around '+when(w.t),w.pp+'% chance','now']);
+ if(ok(c.b)&&c.b<2.4)r.push(['mid','Station battery is low',c.b.toFixed(2)+' volts. Check the solar panel is clean and in the sun.','now']);
+ const rk={hi:0,mid:1,low:2};r.sort((x,y)=>rk[x[0]]-rk[y[0]]);if(!r.length)r.push(['low','All quiet','No storms, freezes or high wind in the next 24 hours','now']);return r}
+
+/* ---------- drawing ---------- */
+const ticks=(a,b,m)=>{const r=(b-a)||1,p=10**Math.floor(Math.log10(r/m)),s=[1,2,2.5,5,10].map(x=>x*p).find(x=>r/x<=m)||p*10,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o};
+const xt=(a,b,w)=>{const o=[],h=(b-a)/3600,st=h<=2?.5:h<=8?2:h<=30?6:h<=60?12:h<=100?24:h<=200?48:168;if(st<1){for(let t=Math.ceil(a/1800)*1800;t<=b;t+=1800)o.push([t,tm(t)]);return o}
+ if(st>=24){for(let t=Math.ceil(a/3600)*3600;t<=b;t+=3600)if(Math.floor(hod(t))===0&&(!o.length||t-o.at(-1)[0]>=(st-2)*3600))o.push([t,st>48?md(t):wk(t)]);return o}
+ for(let t=Math.ceil(a/3600)*3600;t<=b;t+=3600)if(Math.floor(hod(t))%st===0)o.push([t,st===12&&Math.floor(hod(t))===0?wk(t):hr(t)]);return o};
+function chart(id,{pts,k,c,a,b,lo,hi,bars,base,extra='',read,dots,fillTo,band,shade}){
+ const s=$(id),W=s.clientWidth,H=+s.getAttribute('height');if(!W)return;const L=k==='press'?46:38,Rr=8,Tp=12,B=24;
+ const q=pts.filter(p=>ok(p[1])).map(p=>[p[0],k?K[k].f(p[1]):p[1]]);if(!q.length&&!dots){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No readings yet</text>`;return}
+ const v=q.map(p=>p[1]);let y0=lo??Math.min(...v),y1=hi??Math.max(...v);const mn={temp:8,wind:10,press:us()?.1:3,pct:10,rain:us()?.1:2,uv:2,sol:50}[k]||1;if(y1-y0<mn){const m=(y0+y1)/2;if(lo!=null)y1=y0+mn;else{y0=m-mn/2;y1=m+mn/2}}if(lo==null)y0-=(y1-y0)*.08;if(hi==null)y1+=(y1-y0)*.1;
+ const X=t=>L+(t-a)/(b-a)*(W-L-Rr),Y=u=>Tp+(1-(u-y0)/(y1-y0))*(H-Tp-B);
+ let o='';if(band)o+=band(X,Y,H-B);for(const u of ticks(y0,y1,4))o+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(u)}" y2="${Y(u)}" stroke="var(--mute)" stroke-opacity=".25"/><text x="${L-7}" y="${Y(u)+4}" text-anchor="end">${k==='press'&&us()?u.toFixed(2):+u.toFixed(2)}</text>`;
+ let lx=-99;for(const[t,l]of xt(a,b,W)){const x=X(t);if(x<L+8||x>W-18||x-lx<44)continue;lx=x;o+=`<text x="${x}" y="${H-5}" text-anchor="middle">${l}</text>`}
+ if(bars){const bw=Math.max(3,(W-L-Rr)*bars/(b-a)*.72);for(const p of q)if(p[1]>0)o+=`<rect x="${X(p[0])+((W-L-Rr)*bars/(b-a)-bw)/2}" y="${Y(p[1])}" width="${bw}" height="${Math.max(1,Y(y0)-Y(p[1]))}" rx="2" fill="var(${c})"/>`}
+ else if(!dots){const nb=Math.floor(W/2.2),g=[];if(q.length>nb*1.5){const m=q.length/nb;for(let i=0;i<nb;i++){const z=q.slice(Math.floor(i*m),Math.floor((i+1)*m));g.push([z[z.length>>1][0],z.reduce((x,p)=>x+p[1],0)/z.length])}}else g.push(...q);
+  let d='',pt=0;const gap=Math.max(5400,(b-a)/40);for(const p of g){d+=(pt&&p[0]-pt<gap?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);pt=p[0]}
+  if(fillTo!==false&&!d.slice(1).includes('M'))o+=`<path d="${d}L${X(g.at(-1)[0])} ${H-B}L${X(g[0][0])} ${H-B}Z" fill="var(${c})" opacity=".14"/>`;o+=`<path d="${d}" fill="none" stroke="var(${c})" stroke-width="2.5" stroke-linejoin="round"/>`}
+ if(dots)o+=dots(X,Y);if(typeof extra==='function')o+=extra(X,Y,W,H-B);o+='<g class="cx"></g>';s.innerHTML=o;
+ if(read){const mv=e=>{const r=s.getBoundingClientRect(),t=a+(e.clientX-r.left-L)/(W-L-Rr)*(b-a),T=bars?t-bars/2:t;let p=q[0];for(const z of q)if(Math.abs(z[0]-T)<Math.abs(p[0]-T))p=z;const x=X(p[0]+(bars||0)/2);s.querySelector('.cx').innerHTML=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${H-B}" stroke="var(--ink)"/>`+(bars?'':`<circle cx="${x}" cy="${Y(p[1])}" r="5" fill="var(--ink)"/>`);read(p[0])};s.onpointermove=s.onpointerdown=mv;s.onpointerleave=()=>{s.querySelector('.cx').innerHTML='';read(null)}}}
+const spark=(g,c)=>{const a=day.filter((o,i)=>i%24===0||i===day.length-1).map(o=>[o.t,g(o)]).filter(p=>ok(p[1]));if(a.length<2)return'<svg></svg>';const v=a.map(p=>p[1]),lo=Math.min(...v),r=Math.max(...v)-lo||1,t0=a[0][0],dt=a.at(-1)[0]-t0;
+ return`<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M${a.map(p=>((p[0]-t0)/dt*100).toFixed(1)+' '+(31-(p[1]-lo)/r*28).toFixed(1)).join('L')}" fill="none" stroke="var(${c})" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+function icon(i=''){const cl='<path d="M7 21a5 5 0 0 1 .6-9.9A7 7 0 0 1 21 12.500a4.300 4.300 0 0 1 0 8.500Z" fill="var(--mute)"/>',sun='<circle cx="14" cy="14" r="6.500" fill="var(--wheat)"/>',moon='<path d="M18 19a8 8 0 0 1-7-12 8 8 0 1 0 10 10 8 8 0 0 1-3 2Z" fill="var(--mute)"/>',ni=/night/.test(i),b=ni?moon:sun;
+ const w=x=>`<svg viewBox="0 0 28 28" aria-hidden="true">${x}</svg>`;if(/thunder/.test(i))return w(cl+'<path d="M15 16l-4 6h3l-1 5 5-7h-3l1-4Z" fill="var(--hot)"/>');if(/rain/.test(i))return w(cl+'<path d="M9 23l-1 3M14 23l-1 3M19 23l-1 3" stroke="var(--sky)" stroke-width="2" stroke-linecap="round"/>');if(/snow|sleet/.test(i))return w(cl+'<g fill="var(--sky)"><circle cx="9" cy="25" r="1.500"/><circle cx="14" cy="26" r="1.500"/><circle cx="19" cy="25" r="1.500"/></g>');
+ if(/partly/.test(i))return w(`<g transform="translate(7 -4) scale(.8)">${b}</g>`+cl);if(/cloud/.test(i))return w(cl);if(/fog|wind/.test(i))return w('<path d="M4 10h18M6 15h18M4 20h14" stroke="var(--mute)" stroke-width="2.500" stroke-linecap="round"/>');return w(b)}
+
+/* ---------- the sky ---------- */
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+function sky(){const T=now(),d=fc.d.find(x=>key(x.t+7200)===key(T))||{},sr=d.sr||T-hod(T)*3600+7*3600,ss=d.ss||T-hod(T)*3600+19*3600,c=cur(),b=bolt(),ic=next(2)[0]?.ic||'';
+ const up=Math.min((T-sr)/3600,(ss-T)/3600),dayl=Math.max(0,Math.min(1,(up+.6)/1.4)),dusk=Math.max(0,1-Math.abs(up)/1.1),gray=b.n30||c.r>0?1:/thunder|rainy|snow|sleet|^cloudy|fog/.test(ic)?.75:/partly|possibly/.test(ic)?.3:0;
+ let t=mix('#0e1b33','#2468a4',dayl),l=mix('#2d4166','#a9cfe6',dayl);l=mix(l,'#eda066',dusk*.8*(1-gray*.6));t=mix(t,'#3b4a80',dusk*.6);t=mix(t,mix('#141f2b','#3c5563',dayl),gray*.9);l=mix(l,mix('#2c3b47','#9db3b1',dayl),gray*.75);
+ $('s0').setAttribute('stop-color',t);$('s1').setAttribute('stop-color',l);document.querySelector('.hero').style.background=t;
+ const pr=Math.max(0,Math.min(1,(T-sr)/(ss-sr)));$('sun').setAttribute('cx',dayl>.2?60+280*pr:320);$('sun').setAttribute('cy',dayl>.2?390-150*Math.sin(pr*Math.PI):270);$('sun').setAttribute('r',dayl>.2?24:15);$('sun').setAttribute('fill',dayl>.2?'#ffe2a0':'#eef2f5');$('sun').setAttribute('opacity',gray>.6?0:1);
+ $('stars').setAttribute('opacity',Math.max(0,1-dayl*2)*(1-gray));$('clouds').setAttribute('opacity',gray>.2?1:.55);$('c0').setAttribute('stop-color',mix(mix('#4b5b70','#ffffff',dayl),'#5d6f7a',gray*.7));$('c1').setAttribute('stop-color',mix(mix('#2f3d52','#c3d6e2',dayl),'#34444f',gray*.8));
+ const nt=1-dayl;[['h1','#7f9a7a','#1f3038'],['h2','#c79a3f','#3a3a33'],['h3','#a87a28','#26282a']].forEach(([i,a,z])=>$(i).setAttribute('fill',mix(mix(a,z,nt*.9),'#4a5350',gray*.2)));$('grass').setAttribute('stroke',mix('#d9ad4c','#4b4838',nt*.9));
+ for(const i of['w1','w2','w3'])$(i).setAttribute('fill',dayl<.6?'#ffd98a':'#33505f');$('rain').setAttribute('opacity',c.r>0?.7:0);$('bolt').setAttribute('opacity',b.last&&T-b.last.t<600?1:0);
+ $('grass').style.setProperty('--sk',-(Math.min(38,4+(c.g||0)*2.2))+'deg')}
+
+/* ---------- screens ---------- */
+function status(){const c=cur(),q=now()-Math.max(lastMsg,c.t||0);$('status').textContent=demo?'Sample data':q<90?'Live':c.t?ago(c.t):'Connecting'}
+function wind(){const c=cur(),r=rapid.at(-1)||{w:c.w,d:c.d},p=$('needle');if(ok(r.d)){const o=+p.dataset.a||0,dl=((r.d-o)%360+540)%360-180;p.dataset.a=o+dl;p.style.transform=`rotate(${o+dl}deg)`}
+ $('ws').innerHTML=n('wind',r.w)+`<span style="font-size:22px">${K.wind.u()}</span>`;$('wd').textContent=ok(r.d)&&r.w>.2?'from the '+lcard(r.d)+', '+Math.round(r.d)+'°':'calm';
+ $('trail').innerHTML=rapid.filter((_,i)=>i%4===0).map(x=>{const a=x.d*Math.PI/180;return`<circle cx="${(100+88*Math.sin(a)).toFixed(1)}" cy="${(100-88*Math.cos(a)).toFixed(1)}" r="3.500" opacity=".35"/>`}).join('');
+ const pk=maxBy(day,o=>o.g);$('wdl').innerHTML=`<dt>Gust</dt><dd>${f('wind',c.g)}</dd><dt>Lull</dt><dd>${f('wind',c.l)}</dd><dt>24 hr max</dt><dd>${pk?f('wind',pk.g):'–'}</dd><dt>Max at</dt><dd>${pk?tm(pk.t):'–'}</dd>`}
+function rNow(){const c=cur(),td=day.filter(o=>key(o.t)===key(now())),hi=maxBy(td,o=>o.T),lo=minBy(td,o=>o.T),h1=day.find(o=>o.t>=c.t-3600),ch=h1&&ok(c.T)?c.T-h1.T:null;
+ $('name').textContent=stn?.name||'Tempest';$('temp').textContent=f('temp',c.T);
+ $('line1').textContent='Feels like '+f('temp',feels(c.T,c.h,c.w))+(ok(ch)&&Math.abs(K.dtemp.f(ch))>=1?', '+(ch<0?'down ':'up ')+f('dtemp',Math.abs(ch))+' in an hour':'');
+ $('line2').textContent='Today '+f('temp',hi?.T)+' high, '+f('temp',lo?.T)+' low so far';sky();wind();status();
+ $('heads').innerHTML=heads().map(([l,a,b,t])=>`<li><button class="${l}" data-go="${t}"><i></i><span><b>${esc(a)}</b><span>${esc(b)}</span></span></button></li>`).join('');
+ const p=p3(),r24=day.reduce((a,o)=>a+o.r,0),D_=dew(c.T,c.h),row=(m,sub,v)=>`<button data-m="${m}"><span><b>${M[m].n}</b><small>${sub}</small></span>${spark(M[m].g,M[m].c)}<span class="num">${v}</span></button>`;
+ $('rows').innerHTML=row('temp',`${f('temp',minBy(day,o=>o.T)?.T)} to ${f('temp',maxBy(day,o=>o.T)?.T)}`,f('temp',c.T))+row('hum','Dew point '+f('temp',D_),f('pct',c.h))+row('press',ok(p)?(Math.abs(p)<.7?'Steady':(p<0?'Falling ':'Rising ')+n('press',Math.abs(p))+' in 3 hr'):'',n('press',c.p))+row('gust','Average '+f('wind',c.w),f('wind',c.g))+row('rain',f('rain',c.rd)+' since midnight',f('rain',r24))+row('sol','UV '+n('uv',c.uv),n('sol',c.s)+' W');
+ const h=next(25);if(h.length){const a=h[0].t,b=h.at(-1).t,pk=maxBy(h,x=>x.pp),rd=t=>{const x=t&&h.find(z=>z.t===t);$('hrr').textContent=x?`${when(x.t)}: ${f('temp',x.T)}, ${x.pp}% rain, gusts ${f('wind',x.g)}`:`${h[0].c||''}${pk.pp>=20?`. Best chance of rain ${pk.pp}% around ${when(pk.t)}`:'. Staying dry'}`};
+  const lo=minBy(h,x=>x.T);$('hrt').textContent=lo.T<c.T-4?`Falling to ${f('temp',lo.T)} by ${when(lo.t)}`:`Up to ${f('temp',maxBy(h,x=>x.T).T)} in the next 24 hours`;rd();
+  chart('hourly',{pts:h.map(x=>[x.t,x.T]),k:'temp',c:'--hot',a,b,read:rd,fillTo:false,band:(X,Y,B)=>h.map(x=>x.pp>4?`<rect x="${X(x.t)-4}" y="${B-(B-14)*x.pp/100}" width="8" height="${(B-14)*x.pp/100}" rx="2" fill="var(--sky)" opacity=".45"/>`:'').join('')})}
+ else{$('hrr').textContent='No forecast yet.';$('hourly').innerHTML=''}
+ const L=Math.min(...fc.d.map(x=>x.lo)),Hh=Math.max(...fc.d.map(x=>x.hi)),w=Hh-L||1;$('days').innerHTML=fc.d.slice(0,10).map((x,i)=>`<div class="day"><b>${i?wk(x.t+43200):'Today'}</b>${icon(x.ic)}<span>${x.pp>=10?Math.round(x.pp)+'%':''}</span><span class="n">${f('temp',x.lo)}</span><span class="bar"><i style="left:${(x.lo-L)/w*100}%;right:${(Hh-x.hi)/w*100}%"></i></span><b>${f('temp',x.hi)}</b></div>`).join('')||'<p class="mute">No forecast yet.</p>'}
+function rStorm(){const b=bolt(),T=now(),act=b.last&&T-b.last.t<1800;
+ $('lt').textContent=act?(b.sl<-.1?`Storm closing in, ${f('dist',b.km)} out`:b.sl>.1?`Storm moving away, ${f('dist',b.km)} out`:`Storm holding, ${f('dist',b.km)} out`):b.n3?'Lightning has let up':'No lightning in 3 hours';
+ const eta=act&&b.sl<-.1?b.km/-b.sl:0;$('lp').textContent=act?(eta&&eta<120?`At this pace it's overhead around ${tm(T+eta*60)}. `:'')+(b.clear?`Stay in until at least ${tm(b.clear)}, 30 minutes after the last close strike.`:'No strikes within '+f('dist',16.1)+' in the last 30 minutes.'):b.last?'Last strike heard '+ago(b.last.t)+'.':'Nothing heard in the last 24 hours.';
+ const s=strikes.filter(x=>x.t>T-5400&&ok(x.km));chart('lchart',{pts:[],k:'dist',c:'--hot',a:T-5400,b:T,lo:0,hi:us()?26:42,band:(X,Y,B)=>`<rect x="38" y="${Y(K.dist.f(16.1))}" width="${X(T)-38}" height="${B-Y(K.dist.f(16.1))}" fill="var(--hot)" opacity=".1"/><text x="46" y="${B-9}">Within ${f('dist',16.1)}: take cover</text>`,
+  dots:(X,Y)=>(b.sl&&act?`<line x1="${X(T-1800)}" x2="${X(T)}" y1="${Y(K.dist.f(Math.max(0,b.km-b.sl*25)))}" y2="${Y(K.dist.f(Math.max(0,b.km+b.sl*5)))}" stroke="var(--ink)" stroke-width="2.500" stroke-dasharray="6 5"/>`:'')+s.map(x=>`<circle cx="${X(x.t)}" cy="${Y(K.dist.f(Math.min(41,x.km)))}" r="${Math.min(10,4+x.n)}" fill="var(--hot)" opacity=".8"/>`).join('')});
+ $('lf').innerHTML=[[b.n30,'strikes in 30 min'],[b.n3,'strikes in 3 hours'],[b.close?f('dist',b.close.km):'–','closest in 3 hours']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const e=look(day.length-1),ev=outflows(),l=ev.at(-1);$('ot').textContent=l&&T-l.last<5400?`Outflow passed at ${tm(l.t)}`:'No outflow boundary right now';
+ $('om').innerHTML=e?[['Temperature drop',e.dT/2.2,f('dtemp',Math.max(0,e.dT)),f('dtemp',2.2)],['Wind shift',e.sh/40,Math.round(e.sh)+'°','40°'],['Gust increase',e.dG/3.5,f('wind',Math.max(0,e.dG)),f('wind',3.5)],['Pressure jump',e.dP/.7,f('press',Math.max(0,e.dP)),f('press',.7)]].map(([a,r,v,t])=>`<div class="meter ${r>=1?'on':''}"><div><span>${a}</span><span><b>${v}</b> <small>trips at ${t}</small></span></div><span class="tr"><i style="width:${Math.max(0,Math.min(100,r*100))}%"></i></span></div>`).join(''):'<p class="mute">Needs 20 minutes of readings.</p>';
+ $('oe').innerHTML=ev.length?ev.slice().reverse().map(x=>`<div class="ev"><b>${tm(x.t)}</b><p style="margin:2px 0 0">Temperature fell ${f('dtemp',x.dT)}, wind turned ${Math.round(x.sh)}° to ${lcard(x.d)}, gust ${f('wind',x.g)}, pressure up ${f('press',Math.max(0,x.dP))}.</p></div>`).join(''):'<div class="ev mute">None in the last 6 hours.</div>';
+ const p=p3();$('pt').textContent=!ok(p)?'Pressure':p<=-3?'Pressure is falling fast':p<-.7?'Pressure is slipping':p>=3?'Pressure is rising fast':p>.7?'Pressure is climbing':'Pressure is steady';$('pp').textContent=f('press',cur().p)+(ok(p)?`, ${p<0?'down':'up'} ${n('press',Math.abs(p))} in 3 hours`:'');
+ chart('pchart',{pts:day.map(o=>[o.t,o.p]),k:'press',c:'--wheat',a:T-86400,b:T});
+ $('nws').innerHTML=demo?'<p class="mute">Warnings, watches and advisories for your exact spot show here once your station is connected.</p>':alerts==='err'?'<p>Couldn\'t load alerts just now. <a href="https://www.weather.gov/" target="_blank" rel="noopener">Check weather.gov</a></p>':!alerts?'<p class="mute">Loading alerts.</p>':alerts.length?alerts.map(a=>`<div class="ev"><b>${esc(a.e)}</b><p style="margin:2px 0 0">${esc(a.h)}</p>${a.i?`<details><summary>What to do</summary><p>${esc(a.i)}</p></details>`:''}</div>`).join(''):'<p class="mute">None active at your location.</p>';
+ const rk=demo?'demo':radar+Math.floor(T/240);if($('radar').dataset.k!==rk){$('radar').dataset.k=rk;$('rt').textContent=radar?'Radar from '+radar:'Radar';$('radar').innerHTML=radar?`<img alt="Radar loop from ${radar}" src="https://radar.weather.gov/ridge/standard/${radar}_loop.gif?t=${Math.floor(T/240)}"><a href="https://radar.weather.gov/station/${radar.toLowerCase()}/standard" target="_blank" rel="noopener">Open the full radar</a>`:demo?'<p class="mute">The loop from your nearest Weather Service radar plays here once your station is connected.</p>':'<p><a href="https://radar.weather.gov/" target="_blank" rel="noopener">Open Weather Service radar</a></p>'}}
+const rows=()=>range===1?day:hist.filter(o=>o.t>now()-range*86400);
+function byDay(a){const m=new Map;for(const o of a){const k=key(o.t);let d=m.get(k);if(!d)m.set(k,d={k,t:o.t,o:[],r:0,r0:0});d.o.push(o);if(ok(o.rd))hod(o.t)>=.55?d.r=Math.max(d.r,o.rd):d.r0=o.rd}return[...m.values()]}
+function rHist(){const m=M[metric],a=rows();$('mchips').innerHTML=Object.entries(M).map(([k,x])=>`<button data-m="${k}" aria-pressed="${k===metric}">${x.n}</button>`).join('');$('rchips').innerHTML=[[1,'24 hours'],[3,'3 days'],[7,'7 days'],[30,'30 days']].map(([k,l])=>`<button data-r="${k}" aria-pressed="${k===range}">${l}</button>`).join('');
+ $('ht').textContent=m.n;if(!a.length){$('hr').textContent=histState==='load'?'Loading 30 days from Tempest.':histState&&histState!=='ok'?histState:'No readings for this range.';for(const i of['hchart','recs','rose','hdays'])$(i).innerHTML='';return}
+ const T=now(),A=T-range*86400,ds=byDay(a);let pts,bars=0;
+ if(m.bars){if(range===1){const h={};for(const o of a){const k=Math.floor(o.t/3600)*3600;h[k]=(h[k]||0)+o.r}pts=Object.entries(h).map(([k,v])=>[+k,v]);bars=3600}else{pts=ds.map(d=>{const t=d.o[0].t;return[t-hod(t)*3600,d.r]});bars=86400}}else pts=a.map(o=>[o.t,m.g(o)]);
+ const tot=range===1?a.reduce((s,o)=>s+o.r,0):ds.reduce((s,d)=>s+d.r,0),v=pts.map(p=>p[1]).filter(ok),sum=()=>m.bars?`${f('rain',tot)} total`:v.length?`${f(m.k,Math.min(...v))} low, ${f(m.k,v.reduce((x,y)=>x+y,0)/v.length)} average, ${f(m.k,Math.max(...v))} high`:'No readings';
+ const rd=t=>{const p=t!=null&&pts.find(z=>z[0]===t);$('hr').textContent=p?`${bars===86400?md(p[0]+43200):range===1?tm(p[0]):wk(p[0])+' '+md(p[0])+', '+hr(p[0])}: ${f(m.k,p[1])}`:sum()};rd(null);
+ chart('hchart',{pts,k:m.k,c:m.c,a:bars===86400?pts[0][0]:A,b:bars===86400?pts.at(-1)[0]+86400:T,bars,lo:m.bars||/wind|sol|uv/.test(m.k)?0:undefined,read:rd,band:m.k==='temp'?(X,Y,B)=>{const y=Y(K.temp.f(0));return y>12&&y<B?`<line x1="38" x2="${X(T)}" y1="${y}" y2="${y}" stroke="var(--sky)" stroke-width="1.500" stroke-dasharray="4 4"/>`:''}:null});
+ const hi=maxBy(a,o=>o.T),lo=minBy(a,o=>o.T),g=maxBy(a,o=>o.g),wet=maxBy(ds,d=>d.r),wn=o=>range===1?tm(o.t):md(o.t)+', '+hr(o.t),cf=minBy(a,o=>feels(o.T,o.h,o.w));
+ $('recs').innerHTML=[[f('temp',hi?.T),'Highest, '+wn(hi)],[f('temp',lo?.T),'Lowest, '+wn(lo)],[f('wind',g?.g),'Top gust, '+wn(g)],[f('temp',feels(cf.T,cf.h,cf.w)),'Coldest feel, '+wn(cf)],[f('rain',tot),'Rain in total'],[wet&&wet.r>0?f('rain',wet.r):'None',wet&&wet.r>0?'Wettest day, '+md(wet.t+3600):'No rainy days']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const bn=Array.from({length:16},()=>[0,0]),lim=8.94;let N=0;for(const o of a)if(ok(o.d)&&o.w>.3){const i=Math.round(o.d/22.5)%16;bn[i][0]++;if(o.g>=lim)bn[i][1]++;N++}const mx=Math.max(1,...bn.map(x=>x[0])),top=bn.indexOf(maxBy(bn,x=>x[0]));
+ const wd=(i,r)=>{const p=d=>{const q=(i*22.5+d)*Math.PI/180;return(150+r*Math.sin(q)).toFixed(1)+' '+(150-r*Math.cos(q)).toFixed(1)};return`M150 150L${p(-10)}A${r} ${r} 0 0 1 ${p(10)}Z`};
+ $('roset').textContent=N?`Mostly from the ${lcard(top*22.5)}`:'Not enough wind to chart';$('rosel').textContent=f('wind',lim)+' gusts';
+ $('rose').innerHTML=[40,80,120].map(r=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="var(--mute)" stroke-opacity=".3"/>`).join('')+bn.map((x,i)=>x[0]?`<path d="${wd(i,120*x[0]/mx)}" fill="var(--sky)"/>`+(x[1]?`<path d="${wd(i,120*x[1]/mx)}" fill="var(--hot)"/>`:''):'').join('')+'<g text-anchor="middle"><text x="150" y="20">N</text><text x="284" y="155">E</text><text x="150" y="292">S</text><text x="16" y="155">W</text></g>';
+ const z=ds.map(d=>({...d,lo:minBy(d.o,o=>o.T)?.T,hi:maxBy(d.o,o=>o.T)?.T})).filter(d=>ok(d.lo)).reverse(),L=Math.min(...z.map(d=>d.lo)),H=Math.max(...z.map(d=>d.hi)),w=H-L||1;$('hdays').innerHTML=z.map(d=>`<div class="hd"><b>${md(d.t+600)}</b><span class="mute">${f('temp',d.lo)}</span><span class="bar"><i style="left:${(d.lo-L)/w*98}%;right:${(H-d.hi)/w*98}%"></i></span><b>${f('temp',d.hi)}</b><span>${d.r>.1?f('rain',d.r):''}</span></div>`).join('')}
+const JOBS=[['Roof or outside repairs',{g:6.7,T:4.4}],['Paint or sealant',{g:4.5,T:10}],['Run the smoker',{g:8.94,T:-7,night:1}]];
+function rCamp(){const z=freeze(),T=now();for(const e of document.querySelectorAll('.ut'))e.textContent=us()?'°F':'°C';for(const e of document.querySelectorAll('.uw'))e.textContent=K.wind.u().trim();
+ $('ft').textContent=z.nowF?(z.end?`Freezing until ${when(z.end)}`:'Freezing for the next 48 hours'):z.first?`Unhook the hose before ${when(z.first)}`:z.h.length?'No freeze in the next 48 hours':'No forecast yet';
+ $('fp').textContent=z.lo?(z.hard?`Hard freeze coming: ${z.hard} hours at or below ${f('temp',S.hard)}. Keep the furnace running so the underbelly stays warm.`:z.n?'Light freeze. Exposed hoses and fittings are the risk.':`Lowest is ${f('temp',z.lo.T)} at ${when(z.lo.t)}.`):'';
+ if(z.h.length)chart('fchart',{pts:z.h.map(x=>[x.t,x.T]),k:'temp',c:'--ink',a:z.h[0].t,b:z.h.at(-1).t,fillTo:false,band:(X,Y,B)=>{const y=Math.max(12,Math.min(B,Y(K.temp.f(S.freeze)))),y2=Math.max(12,Math.min(B,Y(K.temp.f(S.hard))));return`<rect x="38" y="${y}" width="${X(z.h.at(-1).t)-38}" height="${B-y}" fill="var(--sky)" opacity=".2"/><rect x="38" y="${y2}" width="${X(z.h.at(-1).t)-38}" height="${B-y2}" fill="var(--sky)" opacity=".35"/>`}});
+ $('ff').innerHTML=[[z.lo?f('temp',z.lo.T):'–',z.lo?'low, '+when(z.lo.t):'low'],[z.n+' hr','below freezing'],[z.hard+' hr','hard freeze']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const c=cur(),s=side(c),fw=maxBy(next(48),x=>Math.abs(side(x))),aw=next(48).filter(x=>x.g>=S.awn);$('rig').setAttribute('transform',`rotate(${S.head} 110 110)`);
+ $('blow').innerHTML=ok(c.d)?`<g transform="rotate(${c.d} 110 110)"><path d="M110 58 96 34h9V8h10v26h9Z"/></g>`:'';$('bs').innerHTML=n('wind',Math.abs(s))+`<span style="font-size:22px">${K.wind.u()}</span>`;$('bw').textContent=`of a ${f('wind',c.g)} gust is hitting the ${s>=0?'curb':'street'} side`;
+ $('bt').textContent=fw?`Side gusts peak at ${f('wind',Math.abs(side(fw)))} ${when(fw.t).replace(/^/,'around ')}`:'Side wind';$('bp').textContent=aw.length?`Gusts pass your ${f('wind',S.awn)} awning limit ${aw[0].t<=T?'now':'at '+when(aw[0].t)}.`:'Gusts stay under your awning limit for 48 hours.';
+ const dd=Math.max(1,+S.days||1),src=hist.length?hist:day,hd=byDay(src.filter(o=>o.t>T-dd*86400)).map(d=>Math.max(0,18.33-mean(d.o,o=>o.T))),av=hd.length?hd.reduce((a,b)=>a+b,0)/hd.length:0,rate=+S.lb/dd,per=av>1?rate/av:0,fd=fc.d.map(x=>per?per*Math.max(0,18.33-(x.hi+x.lo)/2):rate),wk7=fd.slice(0,7).reduce((a,b)=>a+b,0)*(7/Math.max(1,Math.min(7,fd.length))),fa=fd.length?fd.reduce((a,b)=>a+b,0)/fd.length:rate;
+ let left=null;if(+S.tank>0&&fa>0){let t=+S.tank,i=0;while(t>0&&i<400){t-=fd[i]??fa;i++}left=i}
+ $('gt').textContent=left?(left>=400?'Propane lasts over a year':`Propane lasts about ${left} days`):`About ${Math.round(wk7)} lb of propane this week`;
+ $('gp').textContent=(wk7/7>rate*1.1?'Colder than lately, so expect to burn more than usual.':wk7/7<rate*.9?'Milder than lately, so expect to burn less than usual.':'About the same burn rate as lately.')+' Estimated from your use, your station\'s recent temperatures and the forecast.';
+ $('gf').innerHTML=[[Math.round(wk7)+' lb','next 7 days'],[rate.toFixed(1)+' lb','a day lately'],[left&&left<400?md(T+left*86400):'–',left?'runs out around':'enter pounds left']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const J=JOBS[S.job]||JOBS[0],L=J[1];$('jobs').innerHTML=JOBS.map((j,i)=>`<button data-j="${i}" aria-pressed="${i===S.job}">${j[0]}</button>`).join('');
+ const good=next(120).filter(x=>x.T>=L.T&&x.g<=L.g&&x.pp<20&&(L.night||hod(x.t)>=8&&hod(x.t)<17)),w=[];for(const x of good){const l=w.at(-1);if(l&&x.t-l.b<=3700)l.b=x.t,l.x.push(x);else w.push({a:x.t,b:x.t,x:[x]})}const W=w.filter(y=>y.x.length>=2).slice(0,5);
+ $('wt').textContent=W.length?`Next good window: ${wk(W[0].a)}, ${hr(W[0].a)}`:'No good window in 5 days';$('wins').innerHTML=`<p class="mute" style="margin:0 0 12px">Dry, gusts under ${f('wind',L.g)}, at least ${f('temp',L.T)}${L.night?'':', in daylight'}.</p>`+W.map(y=>`<div class="win"><b>${wk(y.a)} ${hr(y.a)} to ${hr(y.b+3600)}</b><span class="mute">${f('temp',Math.min(...y.x.map(x=>x.T)))} to ${f('temp',Math.max(...y.x.map(x=>x.T)))}</span></div>`).join('')}
+const SC={now:rNow,storm:rStorm,hist:rHist,camp:rCamp};
+function render(){try{SC[tab]()}catch(e){console.error(e)}}
+function renderAll(){render();if(tab!=='now')status();health()}
+function health(){const c=cur();$('health').textContent=demo?'Shows battery and last report once connected.':`Battery ${ok(c.b)?c.b.toFixed(2)+' V, '+(c.b<2.4?'low':'good'):'unknown'}. Last full report ${c.t?ago(c.t):'not yet'}. Live wind ${ws?.readyState===1?'connected':'reconnecting'}.`}
+function go(t){tab=t;for(const k in SC)$('t-'+k).hidden=k!==t;for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);render()}
+
+/* ---------- wiring ---------- */
+$('stars').innerHTML=Array.from({length:38},(_,i)=>`<circle cx="${(i*97)%400}" cy="${(i*53)%330}" r="${.6+i%3*.4}"/>`).join('');
+$('grass').innerHTML=Array.from({length:44},(_,i)=>`<path class="grass" style="animation-delay:-${i%7*.35}s" d="M${i*9.4} 502q${i%3-1} -${20+i%5*5} ${(i%4)-1} -${38+i%6*6}" fill="none" stroke-width="2.200" stroke-linecap="round"/>`).join('');
+$('rain').innerHTML='<g class="rain">'+Array.from({length:70},(_,i)=>`<path d="M${(i*61)%420} ${300+(i*37)%160}l-4 14"/>`).join('')+'</g>';
+$('ticks').innerHTML=Array.from({length:36},(_,i)=>`<line x1="100" x2="100" y1="6" y2="${i%9?11:15}" transform="rotate(${i*10} 100 100)"/>`).join('');
+$('l-head').innerHTML=DIR.filter((_,i)=>i%2===0).map((d,i)=>`<option value="${i*45}">${({NE:'Northeast',SE:'Southeast',SW:'Southwest',NW:'Northwest',N:'North',E:'East',S:'South',W:'West'})[d]}</option>`).join('');
+const RULES=[['light','Lightning within','dist'],['gust','Gust over','wind'],['cold','Temperature down to','temp'],['rain','Rain starts'],['out','Outflow boundary'],['nws','New Weather Service alert']];
+function fields(){$('l-freeze').value=n('temp',S.freeze);$('l-hard').value=n('temp',S.hard);$('l-awn').value=n('wind',S.awn);$('l-head').value=S.head;$('l-lb').value=S.lb;$('l-days').value=S.days;$('l-tank').value=S.tank;$('units').value=S.units;$('awake').checked=S.awake;
+ $('rules').innerHTML=RULES.map(([k,l,u])=>`<label class="chk"><input type="checkbox" id="r-${k}" data-k="${k}" ${S.r[k].on?'checked':''}>${l}${u?`<input type="number" id="v-${k}" data-v="${k}" data-u="${u}" value="${n(u,S.r[k].v)}" aria-label="${l}">${u==='temp'?'°':K[u].u()}`:''}</label>`).join('')}
+$('rules').onchange=e=>{const{k,v,u}=e.target.dataset;if(k)S.r[k]={...S.r[k],on:e.target.checked};if(v&&e.target.value!=='')S.r[v]={...S.r[v],v:K[u].i(+e.target.value)};save()};
+for(const[i,k,u]of[['l-freeze','freeze','temp'],['l-hard','hard','temp'],['l-awn','awn','wind'],['l-head','head'],['l-lb','lb'],['l-days','days'],['l-tank','tank']])$(i).oninput=e=>{const v=e.target.value;if(v===''&&k!=='tank')return;S[k]=v===''?'':u?K[u].i(+v):+v;save();rCamp()};
+$('units').onchange=e=>{S.units=e.target.value;save();fields();render()};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+$('heads').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.go!==tab)go(b.dataset.go)};
+$('rows').onclick=e=>{const b=e.target.closest('button');if(b){metric=b.dataset.m;range=1;go('hist')}};
+$('mchips').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('mchips').scrollLeft;metric=b.dataset.m;rHist();$('mchips').scrollLeft=x}};
+$('rchips').onclick=e=>{const b=e.target.closest('button');if(b){range=+b.dataset.r;rHist()}};
+$('jobs').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('jobs').scrollLeft;S.job=+b.dataset.j;save();rCamp();$('jobs').scrollLeft=x}};
+$('csv').onclick=async()=>{const h=`time,temp_${us()?'f':'c'},humidity_pct,pressure_${us()?'inhg':'mb'},wind_${us()?'mph':'kmh'},gust,direction_deg,rain_${us()?'in':'mm'},solar_wm2,uv`,t=h+'\n'+rows().map(o=>[new Date(o.t*1000).toISOString(),n('temp',o.T,1),n('pct',o.h),n('press',o.p),n('wind',o.w,1),n('wind',o.g,1),ok(o.d)?Math.round(o.d):'',n('rain',o.r,3),n('sol',o.s),n('uv',o.uv)].join(',').replaceAll('–','')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('csv').textContent='Copied '+rows().length+' readings'}catch{$('csv').textContent='Copy was blocked'}setTimeout(()=>$('csv').textContent='Copy this range as CSV',2500)};
+$('setup').onclick=()=>{fields();health();$('err').textContent='';$('token').value='';$('dlg').showModal()};$('close').onclick=()=>{$('dlg').close();render()};
+const connUI=()=>{$('off').hidden=!S.token;$('connp').textContent=demo?'Paste a Tempest access token to switch from sample data to your station.':'Connected to '+stn.name+'. Paste a new token only if you want to change it.'};
+$('go').onclick=async()=>{const t=$('token').value.trim(),old=S.token;if(!t){$('err').textContent='Paste your token first.';return}$('go').disabled=true;$('go').textContent='Connecting';$('err').textContent='';S.token=t;
+ try{await connect();save();$('token').value='';connUI();$('dlg').close();scrollTo(0,0)}catch(e){S.token=old;$('err').textContent=e.message;if(!demo)open_()}$('go').disabled=false;$('go').textContent='Connect'};
+$('off').onclick=()=>{gen++;shut();S.token='';S.station=0;save();demo=true;$('stw').hidden=true;sample();connUI();$('dlg').close();go('now')};
+$('stsel').onchange=async e=>{S.station=+e.target.value;save();try{await connect()}catch(x){$('err').textContent=x.message}};
+$('test').onclick=()=>{beep();$('test').textContent='Did you hear it?';setTimeout(()=>$('test').textContent='Test the sound',2500)};
+let wl;async function awake(){try{if(S.awake&&!document.hidden)wl=await navigator.wakeLock.request('screen');else{await wl?.release();wl=null}}catch{}}$('awake').onchange=e=>{S.awake=e.target.checked;save();awake()};
+let hidT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidT=now();return}awake();if(!demo&&now()-hidT>60)connect().catch(()=>open_())});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
+if(PREVIEW){$('prev').hidden=false;$('conn').hidden=true}
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2369a6';x.fillRect(0,0,180,180);x.fillStyle='#d79a1b';x.fillRect(0,132,180,48);x.fillStyle='#fff';x.beginPath();[[104,18],[52,96],[84,96],[72,154],[130,74],[96,74]].forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.fill();for(const r of['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=c.toDataURL();document.head.append(l)}}catch{}
+
+sample();fields();connUI();render();
+if(S.token&&!PREVIEW){$('status').textContent='Connecting';connect().then(connUI).catch(e=>toast(e.message+' Showing sample data.'))}
+setInterval(()=>{if(demo&&!document.hidden){const l=rapid.at(-1),c=cur();gustNow({t:now(),w:Math.max(.3,l.w*.6+(c.w||4)*.4+(Math.random()-.5)*2.6),d:(vec(rapid.slice(-20))+(Math.random()-.5)*40+360)%360})}},3000);
+setInterval(()=>{if(document.hidden)return;if(!demo){const g=gen;forecast().then(()=>g===gen&&render()).catch(()=>{});nws(g)}},600000);
+setInterval(()=>{if(!demo&&!document.hidden)nws(gen)},120000);
+setInterval(()=>{if(!document.hidden){status();if(tab==='storm'||tab==='now')render()}},30000);
+}
+</script>
+</body>
+</html>
